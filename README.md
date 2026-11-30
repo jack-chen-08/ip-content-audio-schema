@@ -1,5 +1,7 @@
 # S5-IP-001 个人 IP 内容项目与音频文件表
 
+仓库：<https://github.com/jack-chen-08/ip-content-audio-schema>（公开，克隆后按「怎么复跑」三节即可重跑全部用例）
+
 PostgreSQL 16 上的两张表（`ip_projects` / `ip_audio_files`）＋ **Alembic 可逆迁移** ＋ 约束/枚举的**可复跑测试**。
 不依赖 SQLite、不 mock 数据库，全部用例打真实 PG。
 
