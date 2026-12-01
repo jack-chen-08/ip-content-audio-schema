@@ -5,6 +5,11 @@ AC2  alembic check 输出 No new upgrade operations detected（零漂移）
 """
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
+from pathlib import Path
+
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
@@ -71,6 +76,22 @@ def test_ac2_alembic_check_no_drift(migrated_url: str) -> None:
     finally:
         engine.dispose()
     assert diffs == [], "检测到迁移与模型漂移：%s" % diffs
+
+    # 3) 真实 CLI 形态：核对方要看的是这句原文输出，不是「没抛异常」
+    env = dict(os.environ)
+    env["DATABASE_URL"] = migrated_url
+    proc = subprocess.run(
+        [sys.executable, "-m", "alembic", "check"],
+        cwd=str(Path(__file__).resolve().parents[1]),
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    combined = (proc.stdout or "") + (proc.stderr or "")
+    assert proc.returncode == 0, "alembic check 非零退出：%s" % combined
+    assert "No new upgrade operations detected" in combined, (
+        "alembic check 未输出零漂移标准句，实际输出：%r" % combined
+    )
 
 
 def test_ac2_check_would_catch_drift(migrated_url: str) -> None:
