@@ -1,7 +1,8 @@
-name: ci
+name: CI
 
 on:
   push:
+  pull_request:
   workflow_dispatch:
 
 jobs:
@@ -17,17 +18,23 @@ jobs:
           - 5434:5432
         options: >-
           --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
+          --health-interval 10s
           --health-timeout 5s
-          --health-retries 20
+          --health-retries 10
     env:
       DATABASE_URL: postgresql+psycopg://postgres:postgres@127.0.0.1:5434/ip2269
+      PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12"
       - name: Install dependencies
-        run: pip install -r requirements.txt
-      - name: Run full test suite (real PostgreSQL 16)
-        run: python -m pytest -q
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Show service readiness
+        run: |
+          python -c "import psycopg, os; c=psycopg.connect(os.environ['DATABASE_URL'].replace('postgresql+psycopg://','postgresql://')); print('postgres ok', c.info.server_version); c.close()"
+      - name: Run tests
+        run: python -m pytest -v
